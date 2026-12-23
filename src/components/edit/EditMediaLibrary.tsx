@@ -151,7 +151,7 @@ export function EditMediaLibrary({
           Library
         </h3>
         <p className="text-[10px] text-muted-foreground">
-          Click adds at playhead. Drag onto V1–V3 or A1–A3.
+          Click adds at playhead. Drag onto V1-V3 or A1-A3.
         </p>
       </div>
 

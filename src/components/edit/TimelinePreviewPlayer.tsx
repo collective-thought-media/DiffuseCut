@@ -144,7 +144,7 @@ export function TimelinePreviewPlayer({
       >
         <span>No clip at the playhead.</span>
         <span className="text-xs">
-          Drag media from the library below onto V1–V3, or click a library item
+          Drag media from the library below onto V1-V3, or click a library item
           to insert at the playhead.
         </span>
         {timeline.audioTracks.map((t) => (

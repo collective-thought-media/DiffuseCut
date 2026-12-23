@@ -266,6 +266,9 @@ export async function queuePrompt(
   workflow: Record<string, unknown>,
   clientId?: string
 ): Promise<ComfyUIPromptResponse> {
+  const { yieldGpuBeforeComfy } = await import("@/lib/services/gpu-yield");
+  await yieldGpuBeforeComfy(baseUrl);
+
   const payload = {
     prompt: workflow,
     client_id: clientId ?? randomUUID(),

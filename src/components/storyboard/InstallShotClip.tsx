@@ -72,7 +72,7 @@ export function InstallShotClip({
       <div>
         <h3 className="font-medium">Install clip</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Attach a finished video from another tool. Finishing and export use
+          Attach a finished video from another tool. Edit and export use
           this as the shot.
         </p>
       </div>

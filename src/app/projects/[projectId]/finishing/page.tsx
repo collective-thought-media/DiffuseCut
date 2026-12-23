@@ -77,7 +77,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
       const [projRes, shotsRes, overlaysRes, audioRes] = await Promise.all([
         fetch(`/api/projects/${projectId}`),
         fetch(withSequenceId(`/api/projects/${projectId}/shots`, activeSequenceId)),
-        fetch(`/api/projects/${projectId}/overlays`),
+        fetch(withSequenceId(`/api/projects/${projectId}/overlays`, activeSequenceId)),
         fetch(withSequenceId(`/api/projects/${projectId}/audio`, activeSequenceId)),
       ]);
       const projData = await projRes.json();
@@ -137,8 +137,10 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
             shots?: Shot[];
           };
           if (data.jobs) setJobs(data.jobs);
-          const incomingShots = data.shots;
-          if (incomingShots) {
+          const incomingShots = (data.shots ?? []).filter(
+            (shot) => !activeSequenceId || shot.sequenceId === activeSequenceId
+          );
+          if (data.shots) {
             setShots((prev) => {
               if (prev.length === 0) return incomingShots;
               const incoming = new Map(incomingShots.map((shot) => [shot.id, shot]));
@@ -201,7 +203,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       es?.close();
     };
-  }, [projectId]);
+  }, [projectId, activeSequenceId]);
 
   useEffect(() => {
     return () => {
@@ -373,7 +375,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
       const res = await fetch(`/api/projects/${projectId}/overlays`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ overlays }),
+        body: JSON.stringify({ overlays, sequenceId: activeSequenceId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Save failed");
@@ -516,6 +518,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
           ) : activeDeskTab === "score" ? (
             <AudioTrackEditor
               projectId={projectId}
+              sequenceId={activeSequenceId}
               tracks={audioTracks}
               shots={shots}
               jobs={jobs}
@@ -528,6 +531,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
           ) : activeDeskTab === "sfx" ? (
             <ShotSfxEditor
               projectId={projectId}
+              sequenceId={activeSequenceId}
               tracks={audioTracks}
               shots={shots}
               totalFrames={totalFrames}
@@ -537,6 +541,7 @@ function FinishingPageContent({ projectId }: { projectId: string }) {
           ) : (
             <AudioTrackEditor
               projectId={projectId}
+              sequenceId={activeSequenceId}
               tracks={audioTracks}
               shots={shots}
               jobs={jobs}

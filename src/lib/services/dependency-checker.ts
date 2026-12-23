@@ -22,7 +22,10 @@ import {
   ffprobeBeside,
   resolveFfmpegBinary,
 } from "@/lib/services/ffmpeg-path";
-import { getScoreAudioSourceStatus } from "@/lib/services/score-audio-source";
+import {
+  getDialogSpeechSourceStatus,
+  getScoreAudioSourceStatus,
+} from "@/lib/services/score-audio-source";
 import { getAceStepComputeStatus } from "@/lib/services/ace-step-compute";
 import {
   CLIP_VISION_MODEL_HINT,
@@ -209,7 +212,7 @@ async function checkComfyui(endpoints: string[]): Promise<DependencyStatus> {
   const lastCheckedAt = Date.now();
   const url = endpoints[0] ?? "http://127.0.0.1:8188";
   try {
-    const { fetchWithComfyuiTimeout, comfyuiHttpTimeoutMs } = await import(
+    const { fetchWithComfyuiTimeout } = await import(
       "@/lib/services/comfyui-timeout"
     );
     const res = await fetchWithComfyuiTimeout(
@@ -552,12 +555,55 @@ async function checkComfyuiAceStep(
       ? ""
         : compute.mode === "remote"
         ? "Optional. Set the LAN ComfyUI URL (http://GPU-IP:8188) in Settings, or start the native API with start-ace-step-api.ps1."
-        : "Optional. Run scripts/local-dev/install-ace-step-local.ps1 from the DiffuseCut repo, or upload your own score on Finishing.",
+        : "Optional. Run scripts/local-dev/install-ace-step-local.ps1 from the DiffuseCut repo, or upload your own score on Edit.",
     docsUrl: "https://github.com/ACE-Step/ACE-Step-1.5",
     detectedVersion:
       compute.remoteUrl ??
       compute.localInstallDir ??
       (compute.ready ? "ready" : undefined),
+    lastCheckedAt,
+  };
+}
+
+async function checkDialogSpeech(): Promise<DependencyStatus> {
+  const lastCheckedAt = Date.now();
+  const dialog = await getDialogSpeechSourceStatus();
+
+  if (dialog.primary === "elevenlabs_tts") {
+    return {
+      id: "dialog_speech",
+      label: "Dialog speech (Edit)",
+      status: "ok",
+      requiredFor: ["finishing"],
+      message:
+        "Generate on Edit Dialog uses ElevenLabs text-to-speech (eleven_multilingual_v2).",
+      installHint: "",
+      detectedVersion: "ElevenLabs TTS",
+      lastCheckedAt,
+    };
+  }
+
+  if (dialog.primary === "edge_tts") {
+    return {
+      id: "dialog_speech",
+      label: "Dialog speech (Edit)",
+      status: "ok",
+      requiredFor: ["finishing"],
+      message: `Generate on Edit Dialog uses local Edge TTS (voice: ${dialog.edgeTtsVoice}).`,
+      installHint: "",
+      detectedVersion: dialog.edgeTtsVoice,
+      lastCheckedAt,
+    };
+  }
+
+  return {
+    id: "dialog_speech",
+    label: "Dialog speech (Edit)",
+    status: "missing",
+    requiredFor: ["finishing"],
+    message:
+      "Dialog Generate needs speech TTS. Install: pip install edge-tts, or add ElevenLabs in Settings.",
+    installHint: "pip install edge-tts",
     lastCheckedAt,
   };
 }
@@ -578,10 +624,10 @@ async function checkScoreAudio(): Promise<DependencyStatus> {
 
   const message =
     source.provider === "upload"
-      ? "Upload your own score on Finishing. Generation is disabled in Settings."
+      ? "Upload your own score on Edit. Generation is disabled in Settings."
       : paths.length > 1
         ? `Available: ${paths.join(", ")}. Provider: ${source.provider}.`
-        : "Upload your own score on Finishing, or install ACE-Step / add ElevenLabs in Settings.";
+        : "Upload your own score on Edit, or install ACE-Step / add ElevenLabs in Settings.";
 
   return {
     id: "score_audio",
@@ -592,7 +638,7 @@ async function checkScoreAudio(): Promise<DependencyStatus> {
     installHint:
       source.aceStepReady || source.elevenLabsConfigured
         ? ""
-        : "Upload your own score on Finishing, or install ACE-Step / ElevenLabs in Settings.",
+        : "Upload your own score on Edit, or install ACE-Step / ElevenLabs in Settings.",
     docsUrl: "https://docs.comfy.org/tutorials/audio/ace-step/ace-step-v1-5",
     detectedVersion: paths.join(" | "),
     lastCheckedAt,
@@ -782,6 +828,7 @@ export async function checkAllDependencies(): Promise<DependencyStatus[]> {
     endpoints
   );
   const scoreAudioStatus = await checkScoreAudio();
+  const dialogSpeechStatus = await checkDialogSpeech();
   const aceStepStatus = await checkComfyuiAceStep({}, {} as ComfyModelFolders, Date.now());
 
   return [
@@ -793,6 +840,7 @@ export async function checkAllDependencies(): Promise<DependencyStatus[]> {
     comfyuiStatus,
     ...comfyWorkflowStatuses,
     scoreAudioStatus,
+    dialogSpeechStatus,
   ];
 }
 

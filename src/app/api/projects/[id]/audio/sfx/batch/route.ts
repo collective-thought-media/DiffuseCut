@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import {
   jsonOk,
   jsonError,
@@ -13,6 +13,7 @@ import {
   generateSfxTrackAudio,
   listProjectSfxTracks,
 } from "@/lib/services/shot-sfx-batch";
+import { resolveSequenceId } from "@/lib/services/sequence-scope";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -21,6 +22,7 @@ interface BatchBody {
   replaceExisting?: boolean;
   generate?: boolean;
   trackIds?: string[];
+  sequenceId?: string;
 }
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
@@ -36,10 +38,16 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       .get();
     if (!project) return jsonError("Project not found", 404);
 
+    const sequenceId = resolveSequenceId(projectId, body.sequenceId);
     const shots = db
       .select()
       .from(schema.shots)
-      .where(eq(schema.shots.projectId, projectId))
+      .where(
+        and(
+          eq(schema.shots.projectId, projectId),
+          eq(schema.shots.sequenceId, sequenceId)
+        )
+      )
       .orderBy(asc(schema.shots.sortOrder))
       .all();
 
@@ -50,7 +58,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     const fps = project.defaultFps ?? 24;
     const totalFrames = totalTimelineFrames(shots);
 
-    let tracks = listProjectSfxTracks(projectId);
+    let tracks = listProjectSfxTracks(projectId, sequenceId);
 
     if (body.suggestions?.length) {
       const valid = body.suggestions.filter(
@@ -69,6 +77,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         suggestions: valid,
         totalFrames,
         replaceExisting: body.replaceExisting ?? true,
+        sequenceId,
       });
     }
 
@@ -106,7 +115,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       }
 
       return jsonOk({
-        tracks: listProjectSfxTracks(projectId),
+        tracks: listProjectSfxTracks(projectId, sequenceId),
         generated,
         errors,
       });

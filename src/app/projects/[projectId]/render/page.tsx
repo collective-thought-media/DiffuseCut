@@ -145,99 +145,111 @@ function RenderPageContent({ projectId }: { projectId: string }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [shotsRes, jobsRes, templatesRes, depsRes, stackRes] = await Promise.all([
+      // Fast path: local DB only. Do not block the page on Comfy model probes.
+      const [shotsRes, jobsRes, templatesRes, settingsRes] = await Promise.all([
         fetch(withSequenceId(`/api/projects/${projectId}/shots`, activeSequenceId)),
         fetch(`/api/render-jobs?projectId=${projectId}`),
         fetch("/api/workflow-templates?purpose=shot_video"),
-        fetch("/api/system/dependencies"),
-        fetch(`/api/projects/${projectId}/generation-stack`).catch(() => null),
+        fetch(`/api/projects/${projectId}/render-settings`),
       ]);
+
       const shotsData = await shotsRes.json();
       const jobsData = await jobsRes.json();
       const templatesData = await templatesRes.json();
+      const settingsData = settingsRes.ok ? await settingsRes.json() : null;
+
+      let loadedShots: Shot[] = [];
+      let loadedJobs: RenderJob[] = [];
+
       if (shotsRes.ok) {
-        const loadedShots = shotsData.shots ?? [];
+        loadedShots = shotsData.shots ?? [];
         setShots(loadedShots);
-        if (jobsRes.ok) {
-          const loadedJobs = jobsData.jobs ?? [];
-          setJobs(loadedJobs);
-          setSelectedPreviewShotId((prev) => {
-            if (prev && loadedShots.some((shot: Shot) => shot.id === prev)) {
-              return prev;
-            }
-            const displays = loadedShots.map((shot: Shot) =>
-              deriveShotRenderDisplay(shot, loadedJobs)
-            );
-            return pickDefaultShotId(displays, loadedShots);
-          });
-        }
-      } else if (jobsRes.ok) {
-        setJobs(jobsData.jobs ?? []);
+      }
+      if (jobsRes.ok) {
+        loadedJobs = jobsData.jobs ?? [];
+        setJobs(loadedJobs);
+      }
+      if (shotsRes.ok) {
+        setSelectedPreviewShotId((prev) => {
+          if (prev && loadedShots.some((shot) => shot.id === prev)) {
+            return prev;
+          }
+          const displays = loadedShots.map((shot) =>
+            deriveShotRenderDisplay(shot, loadedJobs)
+          );
+          return pickDefaultShotId(displays, loadedShots);
+        });
       }
 
-      let preferredTemplateId = "";
       let loadedTemplates: WorkflowTemplate[] = [];
       if (templatesRes.ok) {
         loadedTemplates = sortShotVideoTemplates(templatesData.templates ?? []);
         setTemplates(loadedTemplates);
       }
 
-      const settingsPeekRes = await fetch(
-        `/api/projects/${projectId}/render-settings`
-      );
-      let savedTemplateId: string | undefined;
-      if (settingsPeekRes.ok) {
-        const peekData = await settingsPeekRes.json();
-        savedTemplateId = peekData.renderSettings?.workflowTemplateId as
-          | string
-          | undefined;
+      if (settingsData?.renderSettings) {
+        setRenderSettings(settingsData.renderSettings);
       }
 
-      preferredTemplateId = resolvePreferredVideoTemplateId(
+      const preferredTemplateId = resolvePreferredVideoTemplateId(
         loadedTemplates,
-        savedTemplateId
+        settingsData?.renderSettings?.workflowTemplateId as string | undefined
       );
       if (preferredTemplateId) {
         setSelectedTemplateId(preferredTemplateId);
       }
-
-      const settingsRes = await fetch(
-        `/api/projects/${projectId}/render-settings?hydrate=1${
-          preferredTemplateId
-            ? `&templateId=${encodeURIComponent(preferredTemplateId)}`
-            : ""
-        }`
-      );
-      if (settingsRes.ok && settingsRes.status !== 404) {
-        const settingsData = await settingsRes.json();
-        if (settingsData.renderSettings) {
-          setRenderSettings(settingsData.renderSettings);
-        }
-      }
-
       templateHydratedRef.current = preferredTemplateId || null;
 
-      if (depsRes.ok) {
-        const depsData = await depsRes.json();
-        const comfy = (depsData.dependencies as DependencyStatus[] | undefined)?.find(
-          (dep) => dep.id === "comfyui"
-        );
-        setComfyDependency(comfy ?? null);
-      }
+      setLoading(false);
 
-      if (stackRes?.ok) {
-        const stackData = await stackRes.json();
-        const stack = stackData.stack as GenerationStack | undefined;
-        setAvailableImageCheckpoints(
-          stack?.availableImageCheckpoints?.length
-            ? stack.availableImageCheckpoints
-            : stack?.availableCheckpoints ?? []
-        );
-        setKrea2Available(stack?.krea2Available ?? false);
-      }
+      // Background: Comfy probes. Page is already usable with saved settings.
+      void (async () => {
+        try {
+          const [hydrateRes, depsRes, stackRes] = await Promise.all([
+            fetch(
+              `/api/projects/${projectId}/render-settings?hydrate=1${
+                preferredTemplateId
+                  ? `&templateId=${encodeURIComponent(preferredTemplateId)}`
+                  : ""
+              }`
+            ),
+            fetch("/api/system/dependencies"),
+            fetch(`/api/projects/${projectId}/generation-stack`).catch(
+              () => null
+            ),
+          ]);
+
+          if (hydrateRes.ok && hydrateRes.status !== 404) {
+            const hydrateData = await hydrateRes.json();
+            if (hydrateData.renderSettings) {
+              setRenderSettings(hydrateData.renderSettings);
+            }
+          }
+
+          if (depsRes.ok) {
+            const depsData = await depsRes.json();
+            const comfy = (
+              depsData.dependencies as DependencyStatus[] | undefined
+            )?.find((dep) => dep.id === "comfyui");
+            setComfyDependency(comfy ?? null);
+          }
+
+          if (stackRes?.ok) {
+            const stackData = await stackRes.json();
+            const stack = stackData.stack as GenerationStack | undefined;
+            setAvailableImageCheckpoints(
+              stack?.availableImageCheckpoints?.length
+                ? stack.availableImageCheckpoints
+                : stack?.availableCheckpoints ?? []
+            );
+            setKrea2Available(stack?.krea2Available ?? false);
+          }
+        } catch {
+          /* keep whatever we already showed */
+        }
+      })();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load");
-    } finally {
       setLoading(false);
     }
   }, [projectId, activeSequenceId]);
@@ -371,6 +383,7 @@ function RenderPageContent({ projectId }: { projectId: string }) {
           return;
         }
       }
+
       const res = await fetch("/api/render-jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -456,7 +469,7 @@ function RenderPageContent({ projectId }: { projectId: string }) {
     shots.map((s) => [s.id, s.title || "Untitled"])
   );
 
-  if (loading) {
+  if (loading || sequencesLoading) {
     return <p className="text-sm text-muted-foreground">Loading render page…</p>;
   }
 
@@ -473,8 +486,7 @@ function RenderPageContent({ projectId }: { projectId: string }) {
       <div className="shrink-0">
         <h1 className="text-2xl font-semibold">Render</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Queue shots on the left, tune models on the right, watch progress in
-          the center.
+          Queue shots on the left, preview below, tune models on the right.
         </p>
       </div>
 
@@ -533,99 +545,100 @@ function RenderPageContent({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      <div className="grid flex-1 grid-rows-1 items-start gap-4 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)_minmax(240px,320px)] lg:max-h-[calc(100vh-11rem)]">
-        <aside className="order-2 flex min-h-0 flex-col gap-4 self-stretch lg:order-1 lg:max-h-[calc(100vh-11rem)]">
-          <Card className="mb-0 shrink-0 space-y-4 p-4">
-            <h3 className="text-sm font-medium">Workflow template</h3>
-            {templates.length === 0 ? (
-              <p className="text-xs text-amber-400">
-                No shot video templates yet. Import one below to enable the
-                render queue.
-              </p>
-            ) : (
-              <>
-                <Select
-                  value={selectedTemplateId}
-                  onChange={(e) => setSelectedTemplateId(e.target.value)}
-                  className="text-xs"
-                >
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </Select>
-                {selectedTemplateId === BUILTIN_LTX_I2V_TEMPLATE_ID && (
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    Local LTX 2.3 I2V. Models and resolution auto-fill from your
-                    ComfyUI install and last render setup.
-                  </p>
-                )}
-                {selectedTemplateId === BUILTIN_MINIMAX_I2V_TEMPLATE_ID && (
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    Local MiniMax H3 I2V with native audio (ComfyUI 0.30+). Models
-                    auto-detect from your diffusion_models, vae, and text_encoders
-                    folders.
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setWizardOpen(true)}
-                    disabled={!selectedTemplate}
+      <div className="grid flex-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
+        <section className="order-1 flex h-full min-h-0 min-w-0 flex-col gap-4">
+          <div className="grid min-h-[16rem] flex-1 gap-3 lg:grid-cols-[minmax(200px,260px)_minmax(0,1fr)]">
+            <Card className="mb-0 h-fit space-y-3 self-start p-4">
+              <h3 className="text-sm font-medium">Workflow template</h3>
+              {templates.length === 0 ? (
+                <p className="text-xs text-amber-400">
+                  No shot video templates yet. Import one below to enable the
+                  render queue.
+                </p>
+              ) : (
+                <>
+                  <Select
+                    value={selectedTemplateId}
+                    onChange={(e) => setSelectedTemplateId(e.target.value)}
+                    className="text-xs"
                   >
-                    Edit bindings
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={syncingComfy || !selectedTemplateId}
-                    onClick={() => {
-                      if (!selectedTemplateId) return;
-                      setSyncingComfy(true);
-                      void refreshComfyAndHydrateSettings(selectedTemplateId)
-                        .catch(() =>
-                          setError("Could not sync with ComfyUI. Try again.")
-                        )
-                        .finally(() => setSyncingComfy(false));
-                    }}
-                  >
-                    {syncingComfy ? "Syncing…" : "Sync ComfyUI"}
-                  </Button>
-                </div>
-              </>
-            )}
-          </Card>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {selectedTemplateId === BUILTIN_LTX_I2V_TEMPLATE_ID && (
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Local LTX 2.3 I2V. Models auto-fill from ComfyUI when
+                      available.
+                    </p>
+                  )}
+                  {selectedTemplateId === BUILTIN_MINIMAX_I2V_TEMPLATE_ID && (
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Local MiniMax H3 I2V with native audio (ComfyUI 0.30+).
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setWizardOpen(true)}
+                      disabled={!selectedTemplate}
+                    >
+                      Edit bindings
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={syncingComfy || !selectedTemplateId}
+                      onClick={() => {
+                        if (!selectedTemplateId) return;
+                        setSyncingComfy(true);
+                        void refreshComfyAndHydrateSettings(selectedTemplateId)
+                          .catch(() =>
+                            setError("Could not sync with ComfyUI. Try again.")
+                          )
+                          .finally(() => setSyncingComfy(false));
+                      }}
+                    >
+                      {syncingComfy ? "Syncing…" : "Sync ComfyUI"}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </Card>
 
-          <QueuePanel
-            shots={shots}
-            jobs={jobs}
-            selectedShotIds={selectedShotIds}
-            selectedPreviewShotId={selectedPreviewShotId}
-            onSelectPreviewShot={setSelectedPreviewShotId}
-            onToggleShot={(id) =>
-              setSelectedShotIds((prev) =>
-                prev.includes(id)
-                  ? prev.filter((x) => x !== id)
-                  : [...prev, id]
-              )
-            }
-            onSelectAll={() =>
-              setSelectedShotIds(
-                shots
-                  .filter((s) => !shotHasActiveRenderJob(s.id, jobs))
-                  .map((s) => s.id)
-              )
-            }
-            onClearSelection={() => setSelectedShotIds([])}
-            onQueue={() => void handleQueue()}
-            queueing={queueing}
-            templateSelected={Boolean(selectedTemplateId)}
-            settingsReady={settingsReady}
-            comfyReady={comfyReady}
-            fillHeight
-          />
+            <QueuePanel
+              shots={shots}
+              jobs={jobs}
+              selectedShotIds={selectedShotIds}
+              selectedPreviewShotId={selectedPreviewShotId}
+              onSelectPreviewShot={setSelectedPreviewShotId}
+              onToggleShot={(id) =>
+                setSelectedShotIds((prev) =>
+                  prev.includes(id)
+                    ? prev.filter((x) => x !== id)
+                    : [...prev, id]
+                )
+              }
+              onSelectAll={() =>
+                setSelectedShotIds(
+                  shots
+                    .filter((s) => !shotHasActiveRenderJob(s.id, jobs))
+                    .map((s) => s.id)
+                )
+              }
+              onClearSelection={() => setSelectedShotIds([])}
+              onQueue={() => void handleQueue()}
+              queueing={queueing}
+              templateSelected={Boolean(selectedTemplateId)}
+              settingsReady={settingsReady}
+              comfyReady={comfyReady}
+              fillHeight
+              className="h-full min-h-0"
+            />
+          </div>
 
           {templates.length === 0 && (
             <WorkflowTemplateImport
@@ -638,26 +651,35 @@ function RenderPageContent({ projectId }: { projectId: string }) {
               }}
             />
           )}
-        </aside>
 
-        <section className="order-1 flex min-h-0 min-w-0 flex-col self-stretch lg:order-2 lg:max-h-[calc(100vh-11rem)]">
-          <RenderJobCenter
-            projectId={projectId}
-            jobs={jobs}
-            shots={shots}
-            shotTitleMap={shotTitleMap}
-            selectedShotId={selectedPreviewShotId}
-            onSelectShot={setSelectedPreviewShotId}
-            onCancel={(id) => void handleCancelJob(id)}
-          />
+          <div className="shrink-0">
+            <RenderJobCenter
+              projectId={projectId}
+              jobs={jobs}
+              shots={shots}
+              shotTitleMap={shotTitleMap}
+              selectedShotId={selectedPreviewShotId}
+              onSelectShot={setSelectedPreviewShotId}
+              onShotUpdated={(updated) =>
+                setShots((prev) =>
+                  prev.map((shot) => (shot.id === updated.id ? updated : shot))
+                )
+              }
+              onCancel={(id) => void handleCancelJob(id)}
+              showShotList={false}
+            />
+          </div>
         </section>
 
-        <aside className="order-3 flex flex-col lg:order-3">
+        <aside className="order-2 min-w-0 self-stretch">
           <RenderSettingsPanel
             settings={renderSettings}
             onChange={setRenderSettings}
             showVideoSettings={isVideoTemplate}
             videoEngine={videoEngine}
+            videoTemplates={templates.map((t) => ({ id: t.id, name: t.name }))}
+            selectedVideoTemplateId={selectedTemplateId}
+            onVideoTemplateChange={setSelectedTemplateId}
             variant="sidebar"
             projectId={projectId}
             availableImageCheckpoints={availableImageCheckpoints}

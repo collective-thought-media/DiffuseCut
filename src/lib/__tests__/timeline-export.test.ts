@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TimelineClip } from "@/lib/timeline/types";
-import { clipDurationFrames } from "@/lib/services/timeline-export";
+import {
+  clipDurationFrames,
+  planPrimaryVideoSegments,
+} from "@/lib/services/timeline-export";
 
 function clip(partial: Partial<TimelineClip> & Pick<TimelineClip, "durationFrames">): TimelineClip {
   return {
@@ -43,5 +46,22 @@ describe("timeline clip ordering (export prep)", () => {
     const spanEnd =
       clips[1]!.startFrame + clipDurationFrames(clips[1]!, 24);
     expect(spanEnd).toBe(120);
+  });
+
+  it("inserts a black gap when V1 clips are not contiguous", () => {
+    const segments = planPrimaryVideoSegments([
+      clip({ id: "b", startFrame: 72, durationFrames: 24 }),
+      clip({ id: "a", startFrame: 0, durationFrames: 48 }),
+    ]);
+    expect(segments.map((segment) => segment.kind)).toEqual([
+      "clip",
+      "gap",
+      "clip",
+    ]);
+    expect(segments[1]).toMatchObject({
+      kind: "gap",
+      startFrame: 48,
+      durationFrames: 24,
+    });
   });
 });

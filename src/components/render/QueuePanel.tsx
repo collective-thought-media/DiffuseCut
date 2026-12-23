@@ -25,6 +25,8 @@ interface QueuePanelProps {
   settingsReady?: boolean;
   comfyReady?: boolean;
   className?: string;
+  /** Extra classes for the scrollable shot list (overrides default max height when set). */
+  listClassName?: string;
   fillHeight?: boolean;
 }
 
@@ -47,6 +49,7 @@ export function QueuePanel({
   settingsReady = true,
   comfyReady = true,
   className,
+  listClassName,
   fillHeight = false,
 }: QueuePanelProps) {
   const queueableShots = shots.filter(
@@ -55,7 +58,7 @@ export function QueuePanel({
 
   return (
     <Card
-      className={`mb-0 flex flex-col gap-4 p-4 ${fillHeight ? "min-h-0 flex-1" : ""} ${className ?? ""}`}
+      className={`mb-0 flex flex-col gap-4 p-4 ${fillHeight ? "h-full min-h-0" : ""} ${className ?? ""}`}
     >
       <div className="flex shrink-0 items-center justify-between">
         <h3 className="text-sm font-medium">Render queue</h3>
@@ -70,7 +73,11 @@ export function QueuePanel({
       </div>
 
       <div
-        className={`scrollbar-thin space-y-1 overflow-y-auto pr-1 ${fillHeight ? "min-h-0 flex-1" : "max-h-64"}`}
+        className={`scrollbar-thin space-y-1 overflow-y-auto pr-1 ${
+          fillHeight
+            ? "min-h-0 flex-1"
+            : (listClassName ?? "max-h-[min(55vh,36rem)]")
+        }`}
       >
         {shots.length === 0 ? (
           <p className="text-sm text-muted-foreground">

@@ -19,7 +19,10 @@ export interface ShotSfxInput {
 
 const DEFAULT_SFX_VOLUME = 0.85;
 
-export function deleteProjectSfxTracks(projectId: string): number {
+export function deleteProjectSfxTracks(
+  projectId: string,
+  sequenceId?: string | null
+): number {
   const db = getDb();
   const project = db
     .select()
@@ -28,15 +31,18 @@ export function deleteProjectSfxTracks(projectId: string): number {
     .get();
   if (!project) return 0;
 
+  const filters = [
+    eq(schema.audioTracks.projectId, projectId),
+    eq(schema.audioTracks.kind, "sfx"),
+  ];
+  if (sequenceId) {
+    filters.push(eq(schema.audioTracks.sequenceId, sequenceId));
+  }
+
   const tracks = db
     .select()
     .from(schema.audioTracks)
-    .where(
-      and(
-        eq(schema.audioTracks.projectId, projectId),
-        eq(schema.audioTracks.kind, "sfx")
-      )
-    )
+    .where(and(...filters))
     .all();
 
   const root = resolveProjectRoot(project);
@@ -65,10 +71,11 @@ export function createSfxTracksForShots(options: {
   suggestions: ShotSfxInput[];
   totalFrames: number;
   replaceExisting?: boolean;
+  sequenceId?: string | null;
 }): AudioTrack[] {
   const db = getDb();
   if (options.replaceExisting) {
-    deleteProjectSfxTracks(options.project.id);
+    deleteProjectSfxTracks(options.project.id, options.sequenceId);
   }
 
   const shotById = new Map(options.shots.map((shot) => [shot.id, shot]));
@@ -103,6 +110,7 @@ export function createSfxTracksForShots(options: {
     const row = {
       id,
       projectId: options.project.id,
+      sequenceId: options.sequenceId ?? options.shots[0]?.sequenceId ?? null,
       kind: "sfx" as const,
       label,
       filePath: "audio/tracks/pending",
@@ -185,17 +193,22 @@ export async function generateSfxTrackAudio(options: {
     .get()!;
 }
 
-export function listProjectSfxTracks(projectId: string): AudioTrack[] {
+export function listProjectSfxTracks(
+  projectId: string,
+  sequenceId?: string | null
+): AudioTrack[] {
   const db = getDb();
+  const filters = [
+    eq(schema.audioTracks.projectId, projectId),
+    eq(schema.audioTracks.kind, "sfx"),
+  ];
+  if (sequenceId) {
+    filters.push(eq(schema.audioTracks.sequenceId, sequenceId));
+  }
   return db
     .select()
     .from(schema.audioTracks)
-    .where(
-      and(
-        eq(schema.audioTracks.projectId, projectId),
-        eq(schema.audioTracks.kind, "sfx")
-      )
-    )
+    .where(and(...filters))
     .orderBy(asc(schema.audioTracks.createdAt))
     .all();
 }

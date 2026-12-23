@@ -42,6 +42,7 @@ import {
 } from "@/components/storyboard/ShotPlaceholderGenerator";
 import { MediaPanel } from "@/components/sheets/MediaPanel";
 import { InstallShotClip } from "@/components/storyboard/InstallShotClip";
+import { InterviewMonologuePlanner } from "@/components/storyboard/InterviewMonologuePlanner";
 import { downloadStoryboardPacket } from "@/lib/storyboard-download";
 import { useDebouncedSave, type DebouncedSaveContext } from "@/lib/hooks/useDebouncedSave";
 import { useSyncedEditableFields } from "@/lib/hooks/useSyncedEditableFields";
@@ -646,6 +647,15 @@ function StoryboardPageInner({ projectId }: { projectId: string }) {
           {error}
         </p>
       )}
+
+      <InterviewMonologuePlanner
+        projectId={projectId}
+        sequenceId={activeSequenceId}
+        fps={fps}
+        characters={characters}
+        locations={locations}
+        onPlanned={loadAll}
+      />
 
       <Timeline
         projectId={projectId}

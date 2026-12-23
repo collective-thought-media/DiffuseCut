@@ -45,7 +45,7 @@ export function buildStoryboardReadme(): string {
     "DiffuseCut storyboard packet",
     "",
     "Each numbered folder is one shot. Use the still and the shot notes to generate that clip in another video tool.",
-    "Then install the finished clip back onto the same shot in DiffuseCut (Storyboard or Finishing, Install clip).",
+    "Then install the finished clip back onto the same shot in DiffuseCut (Storyboard or Edit, Install clip).",
     "",
     "storyboard.json is the same shot list in a machine-readable form.",
     "",
