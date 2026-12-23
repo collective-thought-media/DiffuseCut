@@ -6,6 +6,7 @@
 - **Edit desk:** Finishing is now **Edit**, with a per-sequence NLE-style timeline (V1-V3, A1-A3), SMPTE transport, snap, split, per-lane mute, gapless preview playback (dual video decode), and timeline-first export when V1 has clips. Timeline export keeps clip audio, mixes score/dialog/SFX, burns text overlays, and uses the same 1080p delivery bitrate as storyboard export.
 - **Timeline hygiene:** loading a sequence reconciles V1 with that sequence’s shots only (no foreign clips), refreshes render URLs, and maps Finishing score/SFX to A2/A3 with embedded clip audio on A1.
 - Database migration creates a **Storyboard** sequence for existing projects and assigns existing shots, audio, and overlays to it.
+- Thanks to Nathan McConnell (Heroesjouney) for AIMovieStudiov2. The Edit desk NLE layout was informed by that project's timeline model.
 
 ## 0.1.0-alpha.1
 

@@ -320,6 +320,10 @@ This alpha is meant for community testing. If something breaks on your ComfyUI s
 
 Maintainer notes and the agent eval playbook live under [`doc/`](doc/). Prefer this README and the seeded templates under [`templates/`](templates/) as the source of truth for shipped behavior. [`doc/PROJECT-STATUS.md`](doc/PROJECT-STATUS.md) is a development journal and may lag the product. Start with [`doc/E2E-AGENT-PLAYBOOK.md`](doc/E2E-AGENT-PLAYBOOK.md) for eval runs.
 
+## Acknowledgements
+
+Thanks to Nathan McConnell ([Heroesjouney](https://github.com/Heroesjouney)) for [AIMovieStudiov2](https://github.com/Heroesjouney/AIMovieStudiov2). DiffuseCut's multi-track Edit desk was informed by the NLE timeline he already built there: separate assembly from generation, video and audio tracks, clip start times, trim, and a library-plus-timeline workspace. We studied that structure and wrote DiffuseCut's editor ourselves. DiffuseCut stays MIT. AIMovieStudiov2 is AGPL-3.0.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
