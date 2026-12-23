@@ -17,6 +17,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 interface OverlaysBody {
   overlays: TextOverlayInput[];
+  sequenceId?: string;
 }
 
 function projectExists(projectId: string) {
@@ -28,13 +29,14 @@ function projectExists(projectId: string) {
     .get();
 }
 
-export async function GET(_req: NextRequest, { params }: RouteParams) {
+export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
     const { id: projectId } = await params;
     if (!projectExists(projectId)) {
       return jsonError("Project not found", 404);
     }
-    return jsonOk({ overlays: listTextOverlays(projectId) });
+    const sequenceId = req.nextUrl.searchParams.get("sequenceId");
+    return jsonOk({ overlays: listTextOverlays(projectId, sequenceId) });
   } catch (err) {
     return handleApiError(err);
   }
@@ -52,7 +54,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return jsonError("overlays must be an array", 400);
     }
 
-    const overlays = saveTextOverlays(projectId, body.overlays);
+    const overlays = saveTextOverlays(
+      projectId,
+      body.overlays,
+      body.sequenceId
+    );
     return jsonOk({ overlays });
   } catch (err) {
     return handleApiError(err);

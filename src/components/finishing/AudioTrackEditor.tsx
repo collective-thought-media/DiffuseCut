@@ -30,6 +30,7 @@ import Link from "next/link";
 
 interface AudioTrackEditorProps {
   projectId: string;
+  sequenceId?: string | null;
   tracks: AudioTrack[];
   shots: Shot[];
   totalFrames: number;
@@ -105,6 +106,7 @@ function defaultLabel(
 
 export function AudioTrackEditor({
   projectId,
+  sequenceId,
   tracks,
   shots,
   totalFrames,
@@ -266,6 +268,7 @@ export function AudioTrackEditor({
         durationFrames: draft.durationFrames,
         spanMode: draft.spanMode,
         targetShotId: draft.targetShotId,
+        sequenceId: sequenceId ?? undefined,
       }),
     });
     const data = await res.json();

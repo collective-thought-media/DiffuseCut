@@ -1,6 +1,9 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
+import { SequenceSwitcher } from "@/components/project/SequenceSwitcher";
+import { useActiveSequence } from "@/lib/hooks/useActiveSequence";
+import { withSequenceId } from "@/lib/sequence-api-url";
 import type { RenderJob, Shot, WorkflowTemplate } from "@/lib/db/schema";
 import {
   BUILTIN_LTX_I2V_TEMPLATE_ID,
@@ -64,8 +67,14 @@ function resolvePreferredVideoTemplateId(
   );
 }
 
-export default function RenderPage({ params }: PageProps) {
-  const { projectId } = use(params);
+function RenderPageContent({ projectId }: { projectId: string }) {
+  const {
+    sequences,
+    activeSequenceId,
+    sequencesLoading,
+    setActiveSequenceId,
+    reloadSequences,
+  } = useActiveSequence(projectId);
   const [shots, setShots] = useState<Shot[]>([]);
   const [jobs, setJobs] = useState<RenderJob[]>([]);
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
@@ -138,7 +147,7 @@ export default function RenderPage({ params }: PageProps) {
     try {
       // Fast path: local DB only. Do not block the page on Comfy model probes.
       const [shotsRes, jobsRes, templatesRes, settingsRes] = await Promise.all([
-        fetch(`/api/projects/${projectId}/shots`),
+        fetch(withSequenceId(`/api/projects/${projectId}/shots`, activeSequenceId)),
         fetch(`/api/render-jobs?projectId=${projectId}`),
         fetch("/api/workflow-templates?purpose=shot_video"),
         fetch(`/api/projects/${projectId}/render-settings`),
@@ -243,11 +252,17 @@ export default function RenderPage({ params }: PageProps) {
       setError(err instanceof Error ? err.message : "Failed to load");
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, activeSequenceId]);
 
   useEffect(() => {
+    if (sequencesLoading) return;
+    if (!activeSequenceId) {
+      setLoading(false);
+      setError("No sequence found for this project.");
+      return;
+    }
     void loadData();
-  }, [loadData]);
+  }, [loadData, activeSequenceId, sequencesLoading]);
 
   useEffect(() => {
     if (loading) return;
@@ -284,7 +299,11 @@ export default function RenderPage({ params }: PageProps) {
             shots?: Shot[];
           };
           if (data.jobs) setJobs(data.jobs);
-          if (data.shots) setShots(data.shots);
+          if (data.shots && activeSequenceId) {
+            setShots(
+              data.shots.filter((shot: Shot) => shot.sequenceId === activeSequenceId)
+            );
+          }
         } catch {
           /* ignore malformed events */
         }
@@ -306,7 +325,7 @@ export default function RenderPage({ params }: PageProps) {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       es?.close();
     };
-  }, [projectId]);
+  }, [projectId, activeSequenceId]);
 
   async function handleQueue() {
     if (selectedShotIds.length === 0) return;
@@ -450,12 +469,20 @@ export default function RenderPage({ params }: PageProps) {
     shots.map((s) => [s.id, s.title || "Untitled"])
   );
 
-  if (loading) {
+  if (loading || sequencesLoading) {
     return <p className="text-sm text-muted-foreground">Loading render page…</p>;
   }
 
   return (
     <div className="flex min-h-[calc(100vh-9rem)] flex-col gap-4">
+      <SequenceSwitcher
+        projectId={projectId}
+        sequences={sequences}
+        activeSequenceId={activeSequenceId}
+        onSelect={setActiveSequenceId}
+        onChanged={() => void reloadSequences()}
+      />
+
       <div className="shrink-0">
         <h1 className="text-2xl font-semibold">Render</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -668,5 +695,16 @@ export default function RenderPage({ params }: PageProps) {
         onSave={handleSaveBindings}
       />
     </div>
+  );
+}
+
+export default function RenderPage({ params }: PageProps) {
+  const { projectId } = use(params);
+  return (
+    <Suspense
+      fallback={<p className="text-sm text-muted-foreground">Loading render…</p>}
+    >
+      <RenderPageContent projectId={projectId} />
+    </Suspense>
   );
 }

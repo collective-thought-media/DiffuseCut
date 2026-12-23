@@ -22,6 +22,7 @@ export interface ShotSfxDraft {
 
 interface ShotSfxEditorProps {
   projectId: string;
+  sequenceId?: string | null;
   shots: Shot[];
   tracks: AudioTrack[];
   totalFrames: number;
@@ -31,6 +32,7 @@ interface ShotSfxEditorProps {
 
 export function ShotSfxEditor({
   projectId,
+  sequenceId,
   shots,
   tracks,
   totalFrames,
@@ -56,6 +58,8 @@ export function ShotSfxEditor({
     try {
       const res = await fetch(`/api/projects/${projectId}/audio/sfx/suggest`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sequenceId: sequenceId ?? undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Suggest failed");
@@ -83,6 +87,7 @@ export function ShotSfxEditor({
         body: JSON.stringify({
           suggestions: drafts,
           replaceExisting: true,
+          sequenceId: sequenceId ?? undefined,
         }),
       });
       const data = await res.json();

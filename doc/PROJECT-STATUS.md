@@ -1,6 +1,6 @@
-# DiffuseCut — Project journal & QA status
+# DiffuseCut: Project journal & QA status
 
-Last updated: 2026-09-28  
+Last updated: 2026-12-23  
 Primary dev port: **3004**  
 Reference test project: create a new local project for QA. Do not rely on another machine's database.
 
@@ -81,7 +81,7 @@ Important design decisions we settled on early:
 
 ## Linear pipeline: project tabs
 
-Project navigation order (`ProjectNav`): **Dashboard → Characters → Locations → Storyboard → Render → Finishing → Export → Settings**.
+Project navigation order (`ProjectNav`): **Dashboard → Characters → Locations → Storyboard → Render → Edit → Export → Settings**.
 
 We have been working roughly in this order. Below: what exists, what we QA'd in development, and what still needs a deliberate pass.
 
@@ -201,9 +201,12 @@ We have been working roughly in this order. Below: what exists, what we QA'd in 
 
 ---
 
-### 6. Finishing (`/projects/[id]/finishing`)
+### 6. Edit (`/projects/[id]/finishing`)
 
 **Built (recent focus area)**
+
+- Per-sequence NLE desk: V1-V3 and A1-A3, SMPTE transport, snap, split, library, and re-sync from storyboard
+- Timeline-first export when V1 has clips, including clip audio, score/SFX mix, overlay burn-in, and 1080p delivery bitrate
 
 - Timeline preview: rendered MP4s when available, else storyboard placeholders
 - **Hybrid playback fix**: native `video.play()` for rendered clips (timeline driven by `onTimeUpdate`); interval advance only for image-only shots. Fixes stutter/freeze that Render page did not have.
@@ -211,9 +214,9 @@ We have been working roughly in this order. Below: what exists, what we QA'd in 
 - **Trim overhaul**: visual in/out handles on timeline (`TrimShotClip`), compact trim inspector, row click sync, keyboard nudge, debounced PATCH (300ms)
 - Drag-reorder shots on finishing timeline
 - Three desk tabs:
-  - **Text Overlays** — timed captions/credits (`OverlayEditor`), preview in UI
-  - **Musical Score** — music tracks, span modes, upload, generate
-  - **Dialog** — voiceover tracks (same editor layout, different copy/kind filter)
+  - **Text Overlays**: timed captions/credits (`OverlayEditor`), preview in UI
+  - **Musical Score**: music tracks, span modes, upload, generate
+  - **Dialog**: voiceover tracks (same editor layout, different copy/kind filter)
 - Volume label: **Volume (0 to 1)** with live percent readout
 - Title case on tab labels and section headings
 - Audio: **ACE-Step 1.5 on ComfyUI**, **ElevenLabs** optional, **Epidemic Sound upload** always available
@@ -323,22 +326,22 @@ Vitest covers core logic (not UI or live ComfyUI):
 
 Chronological themes from building and hardening the app:
 
-1. **Initial scaffold** — Next.js, SQLite, worker, ComfyUI client, dependency checker, MIT OSS direction.
-2. **Headless ComfyUI** — Bindings, render settings, model/LoRA pickers, LAN endpoints, live render progress.
-3. **Pre-production** — Characters, locations, states, sheets, IP-Adapter location angles.
-4. **Storyboard** — Frame timeline, placeholders, cast/location refs on shots.
-5. **Render** — LTX I2V default; Demon's Ascent full render completed.
-6. **Finishing playback bug** — Root cause: storyboard-style `setInterval` + pause/seek on video. Fix: native video playback + `onTimeUpdate` sync (`FinishingPreview`, `video-sync.ts`, media Range headers).
-7. **Project index thumbnails** — `previewPaths` on project cards.
-8. **Trim desk overhaul** — Visual handles, timeline sync, debounced saves, compact inspector.
-9. **Finishing tabs** — Text Overlays | Musical Score | Dialog (reverted modal approach).
-10. **Setup dependencies expanded** — IP-Adapter, LTX, checkpoints, score sources.
-11. **Score audio** — Epidemic Sound upload path + ElevenLabs optional + **ACE-Step on ComfyUI** with Settings provider preference.
-12. **Dialog and interviews** — Edge TTS / ElevenLabs text-to-speech for Dialog; Interview monologue planner splits long lip-sync scripts into alternating A/B camera takes.
-13. **Render takes** — every completed generation per shot is kept; Video generations picker chooses the take Finishing and Export use.
-14. **GPU sharing** — optional GPU yield command before ComfyUI jobs, audio lease so ACE-Step / Woosh queue behind video on the same host, configurable ComfyUI HTTP timeout.
-15. **Delivery quality** — video size split from stills canvas (1920×1080 for 16:9), constant 26 Mbps export, lossless intermediates. `npm start` now loads `.env` for the worker too, so `DIFFUSECUT_DATA_DIR` applies to renders, not just the web app. Unit tests run against a throwaway `.vitest-data/` folder.
-16. **Still Director groundwork** — `StillProvider` contract, still briefs, technique guide, provider eval harness. Not wired into the UI; cloud providers are scaffolds.
+1. **Initial scaffold**: Next.js, SQLite, worker, ComfyUI client, dependency checker, MIT OSS direction.
+2. **Headless ComfyUI**: Bindings, render settings, model/LoRA pickers, LAN endpoints, live render progress.
+3. **Pre-production**: Characters, locations, states, sheets, IP-Adapter location angles.
+4. **Storyboard**: Frame timeline, placeholders, cast/location refs on shots.
+5. **Render**: LTX I2V default; Demon's Ascent full render completed.
+6. **Finishing playback bug**: Root cause: storyboard-style `setInterval` + pause/seek on video. Fix: native video playback + `onTimeUpdate` sync (`FinishingPreview`, `video-sync.ts`, media Range headers).
+7. **Project index thumbnails**: `previewPaths` on project cards.
+8. **Trim desk overhaul**: Visual handles, timeline sync, debounced saves, compact inspector.
+9. **Finishing tabs**: Text Overlays | Musical Score | Dialog (reverted modal approach).
+10. **Setup dependencies expanded**: IP-Adapter, LTX, checkpoints, score sources.
+11. **Score audio**: Epidemic Sound upload path + ElevenLabs optional + **ACE-Step on ComfyUI** with Settings provider preference.
+12. **Dialog and interviews**: Edge TTS / ElevenLabs text-to-speech for Dialog; Interview monologue planner splits long lip-sync scripts into alternating A/B camera takes.
+13. **Render takes**: every completed generation per shot is kept; Video generations picker chooses the take Finishing and Export use.
+14. **GPU sharing**: optional GPU yield command before ComfyUI jobs, audio lease so ACE-Step / Woosh queue behind video on the same host, configurable ComfyUI HTTP timeout.
+15. **Delivery quality**: video size split from stills canvas (1920×1080 for 16:9), constant 26 Mbps export, lossless intermediates. `npm start` now loads `.env` for the worker too, so `DIFFUSECUT_DATA_DIR` applies to renders, not just the web app. Unit tests run against a throwaway `.vitest-data/` folder.
+16. **Still Director groundwork**: `StillProvider` contract, still briefs, technique guide, provider eval harness. Not wired into the UI; cloud providers are scaffolds.
 
 ---
 
@@ -378,26 +381,26 @@ Legend: **Done** = exercised and believed working · **Partial** = built but nee
 
 Working left-to-right on **Demon's Ascent** (or a fresh clone project):
 
-1. **Setup** — Re-check with workhorse URL; confirm ACE-Step + IP-Adapter + LTX lines green.
-2. **Settings** — Score generator = Auto or ACE-Step; ComfyUI endpoint = workhorse.
-3. **Characters / Locations** — One quick regen each if refs stale (optional).
-4. **Storyboard** — Scrub animatic; edit one shot duration; confirm frame math.
-5. **Render** — Queue one shot if testing changes (optional; batch already complete on Demon's Ascent).
-6. **Finishing** — Sequential playback all 9 clips; trim in/out on 2–3 shots; debounce save; scrub while paused.
-7. **Finishing → Musical Score** — Generate short segment via ACE-Step; upload Epidemic track on second track; verify preview mix.
-8. **Finishing → Dialog** — Optional ElevenLabs generate if key present.
-9. **Finishing → Text Overlays** — Add timed overlay; confirm it appears in the exported file at the same frames.
-10. **Export** — Full MP4 with trims + score; verify duration and audio sync.
-11. **Project Settings** — Purge orphans on a copy project only (destructive).
+1. **Setup**: Re-check with workhorse URL; confirm ACE-Step + IP-Adapter + LTX lines green.
+2. **Settings**: Score generator = Auto or ACE-Step; ComfyUI endpoint = workhorse.
+3. **Characters / Locations**: One quick regen each if refs stale (optional).
+4. **Storyboard**: Scrub animatic; edit one shot duration; confirm frame math.
+5. **Render**: Queue one shot if testing changes (optional; batch already complete on Demon's Ascent).
+6. **Finishing**: Sequential playback all 9 clips; trim in/out on 2–3 shots; debounce save; scrub while paused.
+7. **Finishing → Musical Score**: Generate short segment via ACE-Step; upload Epidemic track on second track; verify preview mix.
+8. **Finishing → Dialog**: Optional ElevenLabs generate if key present.
+9. **Finishing → Text Overlays**: Add timed overlay; confirm it appears in the exported file at the same frames.
+10. **Export**: Full MP4 with trims + score; verify duration and audio sync.
+11. **Project Settings**: Purge orphans on a copy project only (destructive).
 
 ---
 
 ## Known gaps & future work
 
 - **Text overlay styling** (per-overlay font, size, position) in export.
-- **MiniMax at 1080p** — 16:9 projects now ask MiniMax for 1920×1080 latents. Watch VRAM / time on a 24 GB card; add a `latentVideoAreaBudget` to its bindings if needed and let the install conform upscale.
-- **Still Director in the UI** — live cloud provider calls and a picker on Storyboard.
-- **ProjectStepNav** skips Finishing in prev/next chain; full tab bar is correct — align or document.
+- **MiniMax at 1080p**: 16:9 projects now ask MiniMax for 1920×1080 latents. Watch VRAM / time on a 24 GB card; add a `latentVideoAreaBudget` to its bindings if needed and let the install conform upscale.
+- **Still Director in the UI**: live cloud provider calls and a picker on Storyboard.
+- **ProjectStepNav** skips Finishing in prev/next chain; full tab bar is correct: align or document.
 - **Integration tests** for API routes and worker loops.
 - **Remove or hide deprecated** location img2img template when safe for in-flight users.
 - **Open-source release prep**: LICENSE, contribution guide, screenshot/GIF demo, example project bundle (optional).
@@ -423,9 +426,9 @@ Working left-to-right on **Demon's Ascent** (or a fresh clone project):
 
 ## Related docs
 
-- Root `README.md` — install and prerequisites
-- `templates/location-reference/README.md` — IP-Adapter install
-- `scripts/local-dev/README.md` — maintainer ComfyUI helper scripts (not required for OSS users)
+- Root `README.md`: install and prerequisites
+- `templates/location-reference/README.md`: IP-Adapter install
+- `scripts/local-dev/README.md`: maintainer ComfyUI helper scripts (not required for OSS users)
 - Dark Lab registry: `../LOCAL-DEV-PROJECTS.md` (port 3004)
 
 ---

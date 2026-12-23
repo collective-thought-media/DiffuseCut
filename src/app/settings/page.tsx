@@ -388,7 +388,7 @@ export default function SettingsPage() {
           <div className="space-y-3 border-t border-neutral-800 pt-4">
             <h3 className="text-sm font-medium">Musical score (optional)</h3>
             <p className="text-xs text-muted-foreground">
-              Generate on Finishing via local or remote ACE-Step 1.5, ElevenLabs,
+              Generate on Edit via local or remote ACE-Step 1.5, ElevenLabs,
               or upload your own licensed score file.
             </p>
             {(() => {
@@ -466,9 +466,9 @@ export default function SettingsPage() {
               </div>
             )}
             <div className="space-y-3 border-t border-neutral-800 pt-4">
-              <h3 className="text-sm font-medium">Dialog speech (Finishing)</h3>
+              <h3 className="text-sm font-medium">Dialog speech (Edit)</h3>
               <p className="text-xs text-muted-foreground">
-                Finishing Dialog Generate uses local Edge TTS (Python edge-tts)
+                Edit Dialog Generate uses local Edge TTS (Python edge-tts)
                 unless an ElevenLabs key is saved below. ACE-Step is not used for
                 dialog.
               </p>
@@ -499,7 +499,7 @@ export default function SettingsPage() {
                 placeholder="Leave blank to keep existing key"
               />
               <p className="text-xs text-muted-foreground">
-                When set, Finishing Dialog prefers ElevenLabs text-to-speech over
+                When set, Edit Dialog prefers ElevenLabs text-to-speech over
                 Edge TTS. SFX uses Woosh on Comfy when installed, else ElevenLabs.
                 ACE-Step remains score only.
               </p>

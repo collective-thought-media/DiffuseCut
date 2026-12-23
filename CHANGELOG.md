@@ -1,11 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Sequences:** multiple named storyboard sequences per project with shared cast and locations. Duplicate a sequence or move shots between sequences.
+- **Edit desk:** Finishing is now **Edit**, with a per-sequence NLE-style timeline (V1-V3, A1-A3), SMPTE transport, snap, split, per-lane mute, gapless preview playback (dual video decode), and timeline-first export when V1 has clips. Timeline export keeps clip audio, mixes score/dialog/SFX, burns text overlays, and uses the same 1080p delivery bitrate as storyboard export.
+- **Timeline hygiene:** loading a sequence reconciles V1 with that sequence’s shots only (no foreign clips), refreshes render URLs, and maps Finishing score/SFX to A2/A3 with embedded clip audio on A1.
+- Database migration creates a **Storyboard** sequence for existing projects and assigns existing shots, audio, and overlays to it.
+
 ## 0.1.0-alpha.1
 
 First cut for a small tester group. Install from a fresh clone on any machine. App data, ComfyUI URL, and FFmpeg path are local to that install.
 
 - Still Director groundwork (not in the UI yet): a `StillProvider` contract for seed stills, harness-off still briefs, a technique guide, and `npm run eval:stills` self-evals. Folder import and a thin local ComfyUI provider run in the eval harness. Google Gemini Image, fal, OpenAI, Replicate, Midjourney bridge, and NightCafe are scaffolded contracts without live API calls yet.
-- Render shows every completed generation for a shot. Pick which take Finishing and Export use.
+- Render shows every completed generation for a shot. Pick which take Edit and Export use.
 - Storyboard has an Interview monologue planner: long lip-sync scripts split into alternating camera A / camera B takes, one LTX lip sync render per take.
 - Dialog can generate speech with local Edge TTS (`pip install edge-tts`) or ElevenLabs text-to-speech. ACE-Step stays score-only.
 - ComfyUI jobs can run a GPU yield command first (`DIFFUSECUT_GPU_YIELD_COMMAND`, optional `DIFFUSECUT_GPU_YIELD_HOSTS`) so another model server frees VRAM, and ACE-Step / Woosh audio jobs take a lease so they do not collide with video renders on the same ComfyUI host. `DIFFUSECUT_COMFYUI_TIMEOUT_MS` raises the HTTP wait for slow LAN GPUs.

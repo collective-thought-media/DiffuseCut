@@ -23,7 +23,7 @@ export function FinishingDeskTabs({
   return (
     <div
       role="tablist"
-      aria-label="Finishing desk"
+      aria-label="Edit desk"
       className="flex gap-1 border-b border-neutral-800"
     >
       {tabs.map((tab) => (

@@ -555,7 +555,7 @@ async function checkComfyuiAceStep(
       ? ""
         : compute.mode === "remote"
         ? "Optional. Set the LAN ComfyUI URL (http://GPU-IP:8188) in Settings, or start the native API with start-ace-step-api.ps1."
-        : "Optional. Run scripts/local-dev/install-ace-step-local.ps1 from the DiffuseCut repo, or upload your own score on Finishing.",
+        : "Optional. Run scripts/local-dev/install-ace-step-local.ps1 from the DiffuseCut repo, or upload your own score on Edit.",
     docsUrl: "https://github.com/ACE-Step/ACE-Step-1.5",
     detectedVersion:
       compute.remoteUrl ??
@@ -572,11 +572,11 @@ async function checkDialogSpeech(): Promise<DependencyStatus> {
   if (dialog.primary === "elevenlabs_tts") {
     return {
       id: "dialog_speech",
-      label: "Dialog speech (Finishing)",
+      label: "Dialog speech (Edit)",
       status: "ok",
       requiredFor: ["finishing"],
       message:
-        "Generate on Finishing Dialog uses ElevenLabs text-to-speech (eleven_multilingual_v2).",
+        "Generate on Edit Dialog uses ElevenLabs text-to-speech (eleven_multilingual_v2).",
       installHint: "",
       detectedVersion: "ElevenLabs TTS",
       lastCheckedAt,
@@ -586,10 +586,10 @@ async function checkDialogSpeech(): Promise<DependencyStatus> {
   if (dialog.primary === "edge_tts") {
     return {
       id: "dialog_speech",
-      label: "Dialog speech (Finishing)",
+      label: "Dialog speech (Edit)",
       status: "ok",
       requiredFor: ["finishing"],
-      message: `Generate on Finishing Dialog uses local Edge TTS (voice: ${dialog.edgeTtsVoice}).`,
+      message: `Generate on Edit Dialog uses local Edge TTS (voice: ${dialog.edgeTtsVoice}).`,
       installHint: "",
       detectedVersion: dialog.edgeTtsVoice,
       lastCheckedAt,
@@ -598,7 +598,7 @@ async function checkDialogSpeech(): Promise<DependencyStatus> {
 
   return {
     id: "dialog_speech",
-    label: "Dialog speech (Finishing)",
+    label: "Dialog speech (Edit)",
     status: "missing",
     requiredFor: ["finishing"],
     message:
@@ -624,10 +624,10 @@ async function checkScoreAudio(): Promise<DependencyStatus> {
 
   const message =
     source.provider === "upload"
-      ? "Upload your own score on Finishing. Generation is disabled in Settings."
+      ? "Upload your own score on Edit. Generation is disabled in Settings."
       : paths.length > 1
         ? `Available: ${paths.join(", ")}. Provider: ${source.provider}.`
-        : "Upload your own score on Finishing, or install ACE-Step / add ElevenLabs in Settings.";
+        : "Upload your own score on Edit, or install ACE-Step / add ElevenLabs in Settings.";
 
   return {
     id: "score_audio",
@@ -638,7 +638,7 @@ async function checkScoreAudio(): Promise<DependencyStatus> {
     installHint:
       source.aceStepReady || source.elevenLabsConfigured
         ? ""
-        : "Upload your own score on Finishing, or install ACE-Step / ElevenLabs in Settings.",
+        : "Upload your own score on Edit, or install ACE-Step / ElevenLabs in Settings.",
     docsUrl: "https://docs.comfy.org/tutorials/audio/ace-step/ace-step-v1-5",
     detectedVersion: paths.join(" | "),
     lastCheckedAt,

@@ -151,7 +151,7 @@ export async function resolveScoreGenerationProvider(): Promise<
 
   if (status.provider === "upload") {
     throw new Error(
-      "Score generation is set to Upload. Use Upload score file on Finishing, or change the provider in Settings."
+      "Score generation is set to Upload. Use Upload score file on Edit, or change the provider in Settings."
     );
   }
 
@@ -169,7 +169,7 @@ export async function resolveScoreGenerationProvider(): Promise<
   if (status.provider === "elevenlabs") {
     if (!status.elevenLabsConfigured) {
       throw new Error(
-        "No ElevenLabs key configured. Add one in Settings, switch to ACE-Step, or upload your own score on Finishing."
+        "No ElevenLabs key configured. Add one in Settings, switch to ACE-Step, or upload your own score on Edit."
       );
     }
     return "elevenlabs";
@@ -179,6 +179,6 @@ export async function resolveScoreGenerationProvider(): Promise<
   if (status.elevenLabsConfigured) return "elevenlabs";
 
   throw new Error(
-    "No score generator configured. Install local ACE-Step, point Settings at a remote ACE-Step server, add ElevenLabs, or upload your own score on Finishing."
+    "No score generator configured. Install local ACE-Step, point Settings at a remote ACE-Step server, add ElevenLabs, or upload your own score on Edit."
   );
 }

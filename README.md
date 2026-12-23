@@ -6,7 +6,7 @@ Local-first pre-production and generation studio for AI filmmakers. You write th
 
 DiffuseCut is the control room. ComfyUI is the GPU renderer for images and video. FFmpeg is the encoder. ACE-Step (optional, separate from the ComfyUI render queue) can generate musical scores. Models and custom nodes stay on the machines you already run. DiffuseCut does not ship weights, and it does not lock you to one checkpoint family.
 
-This is an early alpha. The pipeline works end to end. Some finishing details (text overlays in the final file) are still preview-only. Expect sharp edges. License: [MIT](./LICENSE).
+This is an early alpha. The pipeline works end to end. Expect sharp edges. License: [MIT](./LICENSE).
 
 A fresh clone on another computer does not use anyone else's machine, LAN, or projects. App data lives under that user's Documents folder. ComfyUI is whatever URL you type in Settings (default `http://127.0.0.1:8188`).
 
@@ -28,13 +28,15 @@ If a bundled mode needs a specific custom node pack (for example IP-Adapter, LTX
 | Dashboard | Logline, plot, visual style phrase, reference aspect ratio, project FPS |
 | Characters | Cast with visual states, upload or generate reference sheets, batch options, pick winners |
 | Locations | Establishing plates, IP-Adapter or txt2img angles, optical punch-in crops, uploads |
-| Storyboard | Shot list, still modes and controls, animatic, stop hung packs, hybrid outside-clip path |
-| Render | Queue shot video (bundled LTX or MiniMax, or any imported shot-video template) |
-| Finishing | Trims, text overlay preview, musical score, sound effects, dialog / VO, lip sync |
-| Export | Conformed MP4 or WebM via FFmpeg at 25+ Mbps for 1080p (mixes score, dialog, and SFX, burns text overlays) |
+| Storyboard | Per-sequence shot lists, still modes and controls, animatic, stop hung packs, hybrid outside-clip path |
+| Render | Queue shot video for the active sequence (bundled LTX or MiniMax, or any imported shot-video template) |
+| Edit | Per-sequence NLE-style timeline (V1-V3, A1-A3), transport, trims, sync from storyboard, embedded clip audio, score on A2, SFX on A3, dialog / VO, lip sync |
+| Export | Conformed MP4 or WebM via FFmpeg at 25+ Mbps for 1080p from the active sequence timeline (mixes score, dialog, and SFX, burns text overlays) |
 | Setup / Settings | Dependency checks, ComfyUI endpoints, FFmpeg path, workflow imports, ACE-Step, LLM, API keys |
 
-**Hybrid path:** export a storyboard packet (stills + shot notes), generate clips in another video tool, then **Install clip** so Finishing and Export treat them like native takes.
+**Hybrid path:** export a storyboard packet (stills + shot notes), generate clips in another video tool, then **Install clip** so Edit and Export treat them like native takes.
+
+**Sequences:** each project can hold multiple storyboard sequences (for example a main reel and a B-roll bin). Characters and locations are shared. Duplicate a sequence to fork edits, or move shots between sequences from the storyboard inspector. The **Edit** desk stores a timeline per sequence. Use **Re-sync from storyboard** to fill V1 from rendered shots for that sequence, then rearrange clips on V1-V3, trim, split, and place score on A2 and SFX on A3 (A1 mirrors muxed audio from video clips when present) before export.
 
 ## Known limitations (alpha)
 
@@ -42,7 +44,7 @@ If a bundled mode needs a specific custom node pack (for example IP-Adapter, LTX
 - ComfyUI, FFmpeg, ACE-Step, and model weights are separate installs. DiffuseCut does not bundle GPUs or checkpoints. Setup flags missing optional stacks; it does not download them for you.
 - Bundled shot still modes (Integrate, Dual, Scene edit, face refine, instruction edit) need matching ComfyUI custom nodes and models. Without them, those modes degrade or fail with setup-style errors. Custom imported workflows follow whatever those graphs need instead.
 - Bundled Render video templates are **LTX 2.3 I2V** and **MiniMax H3 I2V**. Each needs its matching stack on ComfyUI. Still generation and storyboard writing work without either. Import another I2V / T2V workflow if you prefer a different video model.
-- A separate bundled **LTX lip sync** graph (image + dialog audio to video) is used from Finishing → Dialog, not as the everyday Render template.
+- A separate bundled **LTX lip sync** graph (image + dialog audio to video) is used from Edit → Dialog, not as the everyday Render template.
 - Text overlays are burned into the export with one fixed style (white bold text in a dark box, upper third). There are no per-overlay fonts or positions yet.
 - Still Director (pluggable seed-still providers) is groundwork only. It runs in the `npm run eval:stills` harness and is not in the UI. Cloud providers there are scaffolds without live API calls.
 - This cut is for early testers. File issues on GitHub. Feedback from real Comfy setups is welcome.
@@ -53,7 +55,7 @@ The browser UI and API run on your editing machine. A background worker polls ge
 
 Timing is frame-quantized at the project FPS. Shot durations, trims, overlays, and audio spans are all in frames, not milliseconds.
 
-Project tabs, in order: **Dashboard, Characters, Locations, Storyboard, Render, Finishing, Export, Project Settings**.
+Project tabs, in order: **Dashboard, Characters, Locations, Storyboard, Render, Edit, Export, Project Settings**.
 
 | Layer | Role |
 |-------|------|
@@ -89,7 +91,7 @@ Project tabs, in order: **Dashboard, Characters, Locations, Storyboard, Render, 
 | MiniMax H3 nodes + models (ComfyUI 0.30+) | Bundled MiniMax H3 I2V shot video (native stereo audio) |
 | Qwen Image Edit 2511 + Lightning LoRA | Scene edit still mode and Edit with instruction |
 | ComfyUI-Impact-Pack + Impact-Subpack | Optional face detail pass on shot stills |
-| ComfyUI-Woosh (or ElevenLabs) | Sound effect generation on Finishing |
+| ComfyUI-Woosh (or ElevenLabs) | Sound effect generation on Edit |
 | ACE-Step 1.5 (local install or remote API) | Generated musical score |
 | Epidemic Sound upload or ElevenLabs | Score upload / cloud score and SFX fallback |
 
@@ -217,7 +219,7 @@ Drag shots to reorder. Use the animatic preview to scrub the board.
 
 **Interview monologue planner:** for a long talking-head script, pick the spokesperson, studio location, seconds per take, and a camera A and camera B state. The planner splits the dialog into takes that alternate A and B (never same angle to same angle), one LTX lip sync render per take.
 
-**Hybrid path:** if you would rather generate a clip in another video tool, click **Export storyboard** (whole board) or **Export this shot**. You get a zip with one folder per shot (`still.png`, `shot.txt`) plus `storyboard.json`. Make the clip outside DiffuseCut, then use **Install clip** on Storyboard or Finishing. The installed file becomes that shot's render. Finishing and export treat it like a native take.
+**Hybrid path:** if you would rather generate a clip in another video tool, click **Export storyboard** (whole board) or **Export this shot**. You get a zip with one folder per shot (`still.png`, `shot.txt`) plus `storyboard.json`. Make the clip outside DiffuseCut, then use **Install clip** on Storyboard or Edit. The installed file becomes that shot's render. Edit and export treat it like a native take.
 
 ### 7. Render
 
@@ -225,15 +227,15 @@ Open **Render**, pick a bundled shot-video template (**Local LTX 2.3** or **Loca
 
 Select the shots whose stills you like and queue them. The worker submits graphs to ComfyUI and streams progress. You can cancel in-flight jobs. When a job finishes, the MP4 is conformed to the project video size, stored on the shot (`videoPath`), and plays on the Render page.
 
-Re-render a shot as often as you like. **Video generations** under each shot lists every completed take. Pick the one Finishing and Export should use.
+Re-render a shot as often as you like. **Video generations** under each shot lists every completed take. Pick the one Edit and Export should use.
 
 You do not have to render every shot in DiffuseCut. Mix native Comfy takes with installed outside clips.
 
-### 8. Finishing
+### 8. Edit
 
-This is the desk after the footage exists.
+This is the desk after the footage exists. Each sequence has its own NLE timeline.
 
-**Trim** each shot with in/out handles on the timeline. Click a row to sync the inspector. The preview plays rendered video when a clip exists, and the storyboard still when it does not.
+**Trim** each shot with in/out handles on the timeline. Click a row to sync the inspector. The preview plays rendered video when a clip exists, and the storyboard still when it does not. Use **Re-sync from storyboard** to rebuild V1 from the active sequence, then rearrange, split, and stack clips on V1-V3.
 
 Four tabs sit on the desk:
 
@@ -246,7 +248,7 @@ Volume is 0 to 1, with a live percent readout. Score, dialog, and SFX spans are 
 
 ### 9. Export
 
-Pick format (MP4 or WebM) and whether to include audio. The output size is the project video size (see the Dashboard ratio table, or a custom size set on Render). Export conforms every shot to that exact size (cover and crop), applies Finishing trims, burns text overlays, and mixes score, dialog, and SFX with the shot audio.
+Pick format (MP4 or WebM) and whether to include audio. The output size is the project video size (see the Dashboard ratio table, or a custom size set on Render). Export uses the active sequence timeline when V1 has clips, otherwise storyboard order. It conforms picture to that exact size (cover and crop), burns text overlays, and mixes clip audio with score, dialog, and SFX.
 
 Video encodes at a constant 26 Mbps at 1920×1080 (never below 25 Mbps), scaled by frame area for other sizes. Per-shot trims are lossless scratch files, so the final encode is the only lossy pass. MP4 files are faststart for web playback. Audio is AAC at 48 kHz, loudness-normalized to -14 LUFS.
 
@@ -276,7 +278,7 @@ These are created in the local database on first launch. They are starters. Swap
 | Storyboard shot (edit with instruction, Qwen) | `builtin-shot-image-edit-qwen-v1` | Instruction edits on an existing still |
 | Local LTX 2.3 (image to video) | `builtin-ltx-i2v-v1` | Default Render I2V template |
 | Local MiniMax H3 (image to video) | `builtin-minimax-i2v-v1` | Alternate Render I2V with native stereo audio |
-| Local LTX 2.3 lip sync (image + audio) | `builtin-ltx-i2v-audio-v1` | Finishing → Dialog lip sync renders |
+| Local LTX 2.3 lip sync (image + audio) | `builtin-ltx-i2v-audio-v1` | Edit → Dialog lip sync renders |
 
 Musical score generation uses ACE-Step through DiffuseCut Settings (local or remote compute). It is not the same as picking a ComfyUI shot-video template on Render.
 

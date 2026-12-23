@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 type ExportEncoderPanelProps = {
   projectId: string;
+  sequenceId?: string | null;
   fps: number;
   renderedCount: number;
   shotCount: number;
@@ -19,7 +20,7 @@ type ExportOutputMeta = {
   height?: number | null;
   durationSeconds?: number | null;
   overlayCount?: number;
-  audioSource?: "shots" | "shots+tracks" | "none";
+  audioSource?: "shots" | "shots+tracks" | "timeline" | "none";
 };
 
 function parseOutputMeta(json: string | null | undefined): ExportOutputMeta | null {
@@ -54,10 +55,14 @@ function statusLabel(status: ExportJob["status"]): string {
   }
 }
 
-function makePlaceholderJob(projectId: string): ExportJob {
+function makePlaceholderJob(
+  projectId: string,
+  sequenceId?: string | null
+): ExportJob {
   return {
     id: "__starting__",
     projectId,
+    sequenceId: sequenceId ?? null,
     status: "queued",
     progress: 0,
     progressMessage: "Starting export…",
@@ -75,6 +80,7 @@ function makePlaceholderJob(projectId: string): ExportJob {
 
 export function ExportEncoderPanel({
   projectId,
+  sequenceId,
   fps,
   renderedCount,
   shotCount,
@@ -148,7 +154,7 @@ export function ExportEncoderPanel({
     setError(null);
     stopPolling();
     // Immediate feedback: do not clear UI into an empty state while the POST runs.
-    setJob(makePlaceholderJob(projectId));
+    setJob(makePlaceholderJob(projectId, sequenceId));
 
     try {
       const res = await fetch("/api/export", {
@@ -156,7 +162,14 @@ export function ExportEncoderPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId,
-          settings: { fps, format, includeAudio: true },
+          sequenceId: sequenceId ?? undefined,
+          settings: {
+            fps,
+            format,
+            includeAudio: true,
+            sequenceId: sequenceId ?? undefined,
+            useTimeline: true,
+          },
         }),
       });
       const data = await res.json();
@@ -177,7 +190,7 @@ export function ExportEncoderPanel({
 
       setJob(
         created ?? {
-          ...makePlaceholderJob(projectId),
+          ...makePlaceholderJob(projectId, sequenceId),
           id: jobId,
           progressMessage: "Waiting for encoder…",
         }
@@ -285,7 +298,7 @@ export function ExportEncoderPanel({
           </div>
           <div className="space-y-1.5">
             <Label>Audio</Label>
-            <Badge>Score + SFX from Finishing</Badge>
+            <Badge>Score + SFX from Edit</Badge>
           </div>
         </div>
 

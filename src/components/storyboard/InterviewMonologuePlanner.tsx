@@ -18,6 +18,7 @@ type LocationWithStates = Location & {
 
 interface InterviewMonologuePlannerProps {
   projectId: string;
+  sequenceId?: string | null;
   fps: number;
   characters: CharacterWithStates[];
   locations: LocationWithStates[];
@@ -46,6 +47,7 @@ function defaultLocationRef(location: LocationWithStates) {
 
 export function InterviewMonologuePlanner({
   projectId,
+  sequenceId,
   fps,
   characters,
   locations,
@@ -108,6 +110,7 @@ export function InterviewMonologuePlanner({
             segmentDurationSec: Number(segmentSec) || 6,
             firstCamera,
             replaceExistingShots: replaceExisting,
+            sequenceId: sequenceId ?? undefined,
           }),
         }
       );
@@ -122,7 +125,7 @@ export function InterviewMonologuePlanner({
       };
       const minutes = (plan.totalFrames / fps / 60).toFixed(1);
       setMessage(
-        `Created ${plan.shotsCreated} alternating shots (~${minutes} min at ${fps} fps, ${plan.segmentDurationSec}s per take). Next: generate integrate stills per shot, then Finishing lip sync for the full dialog bed.`
+        `Created ${plan.shotsCreated} alternating shots (~${minutes} min at ${fps} fps, ${plan.segmentDurationSec}s per take). Next: generate integrate stills per shot, then Edit lip sync for the full dialog bed.`
       );
       await onPlanned();
     } catch (err) {

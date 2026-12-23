@@ -13,6 +13,7 @@ import {
   serializeShotRenderOverrides,
 } from "@/lib/shot-render-overrides";
 import { totalTimelineFrames } from "@/lib/timing/frames";
+import { resolveSequenceId } from "@/lib/services/sequence-scope";
 
 export interface ApplyInterviewMonologuePlanOptions {
   projectId: string;
@@ -37,6 +38,7 @@ export interface ApplyInterviewMonologuePlanOptions {
   voiceoverTrackId?: string | null;
   firstCamera?: "A" | "B";
   replaceExistingShots?: boolean;
+  sequenceId?: string | null;
 }
 
 export interface ApplyInterviewMonologuePlanResult {
@@ -87,6 +89,7 @@ export function applyInterviewMonologuePlan(
   if (!project) throw new Error("Project not found");
 
   const fps = project.defaultFps ?? 24;
+  const sequenceId = resolveSequenceId(options.projectId, options.sequenceId);
 
   const location = db
     .select()
@@ -133,6 +136,7 @@ export function applyInterviewMonologuePlan(
       .where(
         and(
           eq(schema.audioTracks.projectId, options.projectId),
+          eq(schema.audioTracks.sequenceId, sequenceId),
           eq(schema.audioTracks.kind, "voiceover")
         )
       )
@@ -200,7 +204,12 @@ export function applyInterviewMonologuePlan(
     const existing = db
       .select()
       .from(schema.shots)
-      .where(eq(schema.shots.projectId, options.projectId))
+      .where(
+        and(
+          eq(schema.shots.projectId, options.projectId),
+          eq(schema.shots.sequenceId, sequenceId)
+        )
+      )
       .all();
     for (const shot of existing) {
       db.delete(schema.shots).where(eq(schema.shots.id, shot.id)).run();
@@ -214,7 +223,12 @@ export function applyInterviewMonologuePlan(
   let sortOrder = db
     .select()
     .from(schema.shots)
-    .where(eq(schema.shots.projectId, options.projectId))
+    .where(
+      and(
+        eq(schema.shots.projectId, options.projectId),
+        eq(schema.shots.sequenceId, sequenceId)
+      )
+    )
     .all().length;
 
   for (const segment of segments) {
@@ -229,6 +243,7 @@ export function applyInterviewMonologuePlan(
       .values({
         id,
         projectId: options.projectId,
+        sequenceId,
         sortOrder,
         title: segment.title,
         prompt: segment.camera.prompt,
@@ -262,7 +277,12 @@ export function applyInterviewMonologuePlan(
   const createdShots = db
     .select()
     .from(schema.shots)
-    .where(eq(schema.shots.projectId, options.projectId))
+    .where(
+      and(
+        eq(schema.shots.projectId, options.projectId),
+        eq(schema.shots.sequenceId, sequenceId)
+      )
+    )
     .orderBy(asc(schema.shots.sortOrder))
     .all();
   const timelineFrames = totalTimelineFrames(createdShots);

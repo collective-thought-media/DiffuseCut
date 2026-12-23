@@ -31,7 +31,7 @@ test.describe("Eval surface touch", () => {
     await expect(page.getByRole("heading", { name: "Render", level: 1 })).toBeVisible();
 
     await page.goto(`/projects/${id}/finishing`);
-    await expect(page.getByRole("heading", { name: "Finishing", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Edit", level: 1 })).toBeVisible();
     await page.getByRole("tab", { name: "Text Overlays" }).click();
     await expect(page.getByRole("tab", { name: "Text Overlays" })).toHaveAttribute(
       "data-state",

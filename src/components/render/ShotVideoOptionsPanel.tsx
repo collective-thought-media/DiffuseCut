@@ -82,7 +82,7 @@ export function ShotVideoOptionsPanel({
       <div>
         <h4 className="text-sm font-medium">Video generations</h4>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
-          Pick which completed render Finishing and export use for this shot.
+          Pick which completed render Edit and export use for this shot.
         </p>
       </div>
 

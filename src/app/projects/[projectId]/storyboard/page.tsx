@@ -1,6 +1,9 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SequenceSwitcher } from "@/components/project/SequenceSwitcher";
+import { useActiveSequence } from "@/lib/hooks/useActiveSequence";
+import { withSequenceId } from "@/lib/sequence-api-url";
 import type {
   Location,
   LocationAngle,
@@ -98,8 +101,14 @@ function defaultLocationRef(location: LocationWithStates) {
   };
 }
 
-export default function StoryboardPage({ params }: PageProps) {
-  const { projectId } = use(params);
+function StoryboardPageInner({ projectId }: { projectId: string }) {
+  const {
+    sequences,
+    activeSequenceId,
+    sequencesLoading,
+    setActiveSequenceId,
+    reloadSequences,
+  } = useActiveSequence(projectId);
   const [shots, setShots] = useState<StoryboardShot[]>([]);
   const [locations, setLocations] = useState<LocationWithStates[]>([]);
   const [characters, setCharacters] = useState<CharacterWithStates[]>([]);
@@ -358,7 +367,7 @@ export default function StoryboardPage({ params }: PageProps) {
     try {
       const [projRes, shotsRes, locsRes, charsRes] = await Promise.all([
         fetch(`/api/projects/${projectId}`),
-        fetch(`/api/projects/${projectId}/shots`),
+        fetch(withSequenceId(`/api/projects/${projectId}/shots`, activeSequenceId)),
         fetch(`/api/projects/${projectId}/locations`),
         fetch(`/api/projects/${projectId}/characters`),
       ]);
@@ -378,11 +387,17 @@ export default function StoryboardPage({ params }: PageProps) {
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, activeSequenceId]);
 
   useEffect(() => {
+    if (sequencesLoading) return;
+    if (!activeSequenceId) {
+      setLoading(false);
+      setError("No sequence found for this project.");
+      return;
+    }
     void loadAll();
-  }, [loadAll]);
+  }, [loadAll, activeSequenceId, sequencesLoading]);
 
   // Always have an active shot after load/reload. A null selection hides the
   // generate controls and forces a manual click on shot 1 every refresh.
@@ -441,7 +456,10 @@ export default function StoryboardPage({ params }: PageProps) {
       const res = await fetch(`/api/projects/${projectId}/shots`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Shot ${shots.length + 1}` }),
+        body: JSON.stringify({
+          title: `Shot ${shots.length + 1}`,
+          sequenceId: activeSequenceId,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to add shot");
@@ -456,7 +474,7 @@ export default function StoryboardPage({ params }: PageProps) {
     const res = await fetch(`/api/projects/${projectId}/shots/reorder`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderedIds }),
+      body: JSON.stringify({ orderedIds, sequenceId: activeSequenceId }),
     });
     if (res.ok) {
       const reordered = orderedIds
@@ -473,7 +491,7 @@ export default function StoryboardPage({ params }: PageProps) {
     const label = shot.title?.trim() || "Untitled";
     if (
       !window.confirm(
-        `Delete "${label}" from the storyboard? This cannot be undone.`
+        `Delete "${label}" from this sequence? This cannot be undone.`
       )
     ) {
       return;
@@ -578,7 +596,7 @@ export default function StoryboardPage({ params }: PageProps) {
     setBusy(true);
     setError(null);
     try {
-      await downloadStoryboardPacket(projectId, shotId);
+      await downloadStoryboardPacket(projectId, shotId, activeSequenceId);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not export storyboard"
@@ -588,12 +606,21 @@ export default function StoryboardPage({ params }: PageProps) {
     }
   }
 
-  if (loading) {
+  if (loading || sequencesLoading) {
     return <p className="text-sm text-muted-foreground">Loading storyboard…</p>;
   }
 
   return (
     <div className="space-y-6">
+      <SequenceSwitcher
+        projectId={projectId}
+        sequences={sequences}
+        activeSequenceId={activeSequenceId}
+        onSelect={setActiveSequenceId}
+        onChanged={() => void reloadSequences()}
+        variant="storyboard"
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Storyboard</h1>
@@ -623,6 +650,7 @@ export default function StoryboardPage({ params }: PageProps) {
 
       <InterviewMonologuePlanner
         projectId={projectId}
+        sequenceId={activeSequenceId}
         fps={fps}
         characters={characters}
         locations={locations}
@@ -828,6 +856,38 @@ export default function StoryboardPage({ params }: PageProps) {
                 schedule({ characterCast });
               }}
             />
+            {sequences.length > 1 ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="move-sequence">Move to sequence</Label>
+                <select
+                  id="move-sequence"
+                  className="w-full rounded-md border border-neutral-800 bg-neutral-950 px-2 py-2 text-sm"
+                  value={activeSequenceId ?? ""}
+                  onChange={async (e) => {
+                    const targetId = e.target.value;
+                    if (!selectedShotId || targetId === activeSequenceId) return;
+                    const res = await fetch(
+                      `/api/projects/${projectId}/shots/${selectedShotId}`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ sequenceId: targetId }),
+                      }
+                    );
+                    if (res.ok) {
+                      await loadAll();
+                      setActiveSequenceId(targetId);
+                    }
+                  }}
+                >
+                  {sequences.map((seq) => (
+                    <option key={seq.id} value={seq.id}>
+                      {seq.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <ShotStillReferenceControls
               mode={shotReferenceMeta.stillReferenceMode}
               availableModes={shotReferenceMeta.availableReferenceModes}
@@ -1002,6 +1062,15 @@ export default function StoryboardPage({ params }: PageProps) {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function StoryboardPage({ params }: PageProps) {
+  const { projectId } = use(params);
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading storyboard…</p>}>
+      <StoryboardPageInner projectId={projectId} />
+    </Suspense>
   );
 }
 

@@ -27,6 +27,7 @@ interface PlanInterviewMonologueBody {
   voiceoverTrackId?: string | null;
   firstCamera?: "A" | "B";
   replaceExistingShots?: boolean;
+  sequenceId?: string;
 }
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       voiceoverTrackId: body.voiceoverTrackId,
       firstCamera: body.firstCamera,
       replaceExistingShots: body.replaceExistingShots ?? false,
+      sequenceId: body.sequenceId,
     });
 
     return jsonOk({ plan: result });
