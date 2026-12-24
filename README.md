@@ -10,6 +10,56 @@ This is an early alpha. The pipeline works end to end. Expect sharp edges. Licen
 
 A fresh clone on another computer does not use anyone else's machine, LAN, or projects. App data lives under that user's Documents folder. ComfyUI is whatever URL you type in Settings (default `http://127.0.0.1:8188`).
 
+## Screenshots
+
+These captures are from a sample project in the local app. Setup and Settings show generic local endpoints.
+
+**Projects**
+
+![Projects list with sample films](doc/screenshots/projects.png)
+
+**Dashboard**
+
+![Project dashboard with story and visual look](doc/screenshots/dashboard.png)
+
+**Characters**
+
+![Character cast with reference stills](doc/screenshots/characters.png)
+
+**Locations**
+
+![Location plates and camera angles](doc/screenshots/locations.png)
+
+**Storyboard**
+
+![Storyboard sequence with shot preview](doc/screenshots/storyboard.png)
+
+**Render**
+
+![Render queue for the active sequence](doc/screenshots/render.png)
+
+**Edit**
+
+![Edit desk preview and transport](doc/screenshots/edit.png)
+
+![Edit desk multi-track timeline](doc/screenshots/edit-timeline.png)
+
+**Export**
+
+![Export the active sequence to MP4](doc/screenshots/export.png)
+
+**Setup**
+
+![System Status checklist for core and optional stacks](doc/screenshots/setup.png)
+
+**Settings**
+
+![App Settings for FFmpeg, ComfyUI, and optional services](doc/screenshots/settings.png)
+
+**Project Settings**
+
+![Project Settings for aspect ratio, FPS, and ComfyUI override](doc/screenshots/project-settings.png)
+
 ## Model and workflow agnostic
 
 DiffuseCut is built to drive **whatever you already run in ComfyUI**.
